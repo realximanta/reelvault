@@ -6,69 +6,80 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Extract version from tag
-        id: version
+      - name: Validate release tag
         run: |
-          TAG="${GITHUB_REF#refs/tags/}"
-          VERSION="${TAG#v}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Expected a tag like v1.1.0."
+            exit 1
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Set up Gradle 8.7
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.7'
-
-      - name: Bootstrap wrapper if missing
-        run: |
-          if [ ! -f gradlew ]; then
-            gradle wrapper --gradle-version 8.7
-          fi
-          chmod +x gradlew
-
-      - name: Decode keystore
-        run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/release.keystore
-          test -s app/release.keystore
-
-      - name: Build signed release APK
+      - run: bash tests/run-core-tests.sh
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Build and verify signed APK
         env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          ./gradlew assembleRelease \
-            -PversionName=${{ steps.version.outputs.version }} \
-            -PversionCode=${{ github.run_number }}
-
-      - name: Rename APK
-        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?Missing signing secret}"
+          : "${KEYSTORE_PASSWORD:?Missing signing secret}"
+          : "${KEY_ALIAS:?Missing signing secret}"
+          : "${KEY_PASSWORD:?Missing signing secret}"
+          umask 077
+          REELVAULT_KEYSTORE_FILE="$(mktemp "${RUNNER_TEMP}/reelvault-signing.XXXXXX")"
+          export REELVAULT_KEYSTORE_FILE
+          trap 'rm -f -- "$REELVAULT_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$REELVAULT_KEYSTORE_FILE"
+          unset KEYSTORE_BASE64
+          bash scripts/with-gradle.sh :app:assembleRelease \
+            "-PversionName=${GITHUB_REF_NAME#v}" "-PversionCode=$GITHUB_RUN_NUMBER"
+          apk="app/build/outputs/apk/release/app-release.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk \
-             "out/ReelVault-v${{ steps.version.outputs.version }}.apk"
-          ls -lh out/
-
-      - name: Upload APK to release
-        uses: softprops/action-gh-release@v2
+          cp "$apk" "out/ReelVault-$GITHUB_REF_NAME.apk"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          tag_name: ${{ steps.version.outputs.tag }}
-          files: out/ReelVault-v${{ steps.version.outputs.version }}.apk
-          fail_on_unmatched_files: true
-          generate_release_notes: false
+          name: signed-reelvault
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 2
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: signed-reelvault
+          path: out
+      - name: Attach the signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then exit 1; fi
+          apk="out/ReelVault-$tag.apk"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+          fi

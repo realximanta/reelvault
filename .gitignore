@@ -4,6 +4,7 @@
 /.idea/
 .DS_Store
 /build
+/app/build
 /captures
 .externalNativeBuild
 .cxx
@@ -11,4 +12,7 @@ local.properties
 app/release.keystore
 *.jks
 *.keystore
+keystore-secrets.txt
+.env
+.env.*
 out/
