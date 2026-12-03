@@ -80,3 +80,28 @@ Every future version is the same: `v1.1.0`, `v1.2.0`, `v2.0.0` — bump the tag,
 ---
 
 ## 🗂️ Project layout
+
+```
+.github/workflows/
+├── generate-keystore.yml   → one-time keystore generator
+└── release.yml             → tag-triggered signed APK build + release upload
+app/src/main/
+├── java/com/ximanta/reelvault/MainActivity.kt
+├── res/layout/activity_main.xml
+├── res/drawable/ic_logo.xml
+├── res/mipmap-anydpi*/     → adaptive + legacy launcher icons
+├── res/values/             → colors, strings, theme
+└── AndroidManifest.xml     → share + view intent filters
+```
+
+---
+
+## 🔒 Privacy
+
+ReelVault talks only to `instagram.com` to resolve a public media URL, and to the CDN hosting the video. No account, no analytics, no server of ours in the loop.
+
+---
+
+## 📄 License
+
+MIT — do whatever, just don't blame us.
