@@ -85,6 +85,10 @@
                         android:layout_height="wrap_content"
                         android:hint="@string/url_hint"
                         android:inputType="textUri"
+                        android:maxLength="4096"
+                        android:saveEnabled="false"
+                        android:importantForAutofill="no"
+                        android:imeOptions="flagNoPersonalizedLearning"
                         android:maxLines="3"
                         android:textColor="@color/text_primary"
                         android:textColorHint="@color/text_muted" />
@@ -116,6 +120,25 @@
                         android:text="@string/fetch"
                         android:textColor="@color/on_accent" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/linkStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:text="@string/status_idle"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/openInstagram"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:enabled="false"
+                    android:text="@string/open_instagram" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -138,27 +161,18 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/preview_heading"
+                    android:text="@string/import_heading"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <ImageView
-                    android:id="@+id/thumbnail"
-                    android:layout_width="match_parent"
-                    android:layout_height="220dp"
-                    android:layout_marginTop="12dp"
-                    android:background="@color/input_bg"
-                    android:contentDescription="@string/preview_heading"
-                    android:scaleType="centerCrop" />
-
                 <TextView
-                    android:id="@+id/statusText"
+                    android:id="@+id/fileStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:alpha="0.7"
-                    android:text="@string/status_idle"
+                    android:accessibilityLiveRegion="polite"
+                    android:text="@string/import_hint"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp" />
 
@@ -173,17 +187,38 @@
                     android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/downloadButton"
+                    android:id="@+id/importVideo"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:backgroundTint="@color/accent"
-                    android:enabled="false"
-                    android:text="@string/download"
+                    android:text="@string/import_video"
                     android:textColor="@color/on_accent"
                     app:cornerRadius="12dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/privacy"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/privacy" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/terms"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/terms" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/resetAgreement"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/reset_agreement" />
 
     </LinearLayout>
 </ScrollView>
