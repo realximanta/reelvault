@@ -11,9 +11,9 @@
 [![Gradle](https://img.shields.io/badge/Gradle-8.7-02303A?style=for-the-badge&logo=gradle&logoColor=white)](#)
 [![License](https://img.shields.io/badge/License-MIT-141821?style=for-the-badge)](#)
 
-[![Download APK](https://img.shields.io/badge/⬇_DOWNLOAD_APK-FF4D6D?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Ximanta99Error/reelvault/releases/latest)
-[![Releases](https://img.shields.io/badge/RELEASES-141821?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Ximanta99Error/reelvault/releases)
-[![Source](https://img.shields.io/badge/SOURCE-141821?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Ximanta99Error/reelvault)
+[![Download APK](https://img.shields.io/badge/⬇_DOWNLOAD_APK-FF4D6D?style=for-the-badge&logo=android&logoColor=white)](https://github.com/realximanta/reelvault/releases/latest)
+[![Releases](https://img.shields.io/badge/RELEASES-141821?style=for-the-badge&logo=github&logoColor=white)](https://github.com/realximanta/reelvault/releases)
+[![Source](https://img.shields.io/badge/SOURCE-141821?style=for-the-badge&logo=github&logoColor=white)](https://github.com/realximanta/reelvault)
 
 </div>
 
