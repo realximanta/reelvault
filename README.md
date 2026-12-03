@@ -1,37 +1,25 @@
-<div align="center">
-<img src="docs/banner.svg" alt="ReelVault" width="100%" />
-
 # ReelVault
 
-Check Instagram links and keep local copies of videos you’re allowed to save.
+An Android app for opening Instagram links and saving copies of MP4s you already have permission to keep. Android 7 or later.
 
-[Android 7.0+](https://developer.android.com/about/versions/nougat) · [Releases](https://github.com/realximanta/reelvault/releases) · [Privacy Policy](docs/legal/privacy.html) · [Terms &amp; Conditions](docs/legal/terms.html)
-</div>
+[Download APK](https://github.com/realximanta/reelvault/releases/latest) · [Privacy Policy](docs/legal/privacy.html) · [Terms & Conditions](docs/legal/terms.html)
 
-## Use the app
+## Use it
 
-1. Read the policies and confirm that you’re at least 18. You can revisit both documents or reset the agreement from the main screen.
-2. Paste an Instagram reel or post link, or share it to ReelVault using Android’s share sheet. Tap **Fetch link**, then **Open on Instagram**. ReelVault checks the link format; it does not check whether the post exists.
-3. Where Instagram offers it, use **Share → Download** in Instagram. ReelVault cannot enable a missing Download option. To make a separate local copy of an MP4 you already have permission to save, tap **Choose MP4**. The limit is 512 MiB. Android 10 or later saves to `Movies/ReelVault`; Android 7–9 asks for a destination.
+1. Read the policies and confirm you are at least 18.
+2. Paste or share an Instagram link, then tap **Open in Instagram**. ReelVault checks the link before opening it. Use **Share → Download** in Instagram when available; ReelVault does not download directly from Instagram.
+3. To save a separate copy of an existing MP4, tap **Choose MP4**. Android 10+ saves to `Movies/ReelVault`; Android 7–9 lets you choose the destination.
 
-The former app downloaded by scraping Instagram HTML. Login walls, rate limits, and page changes could all return no usable MP4. This version removes scraping, page impersonation, and remote thumbnails. It needs no Instagram sign-in, backend, direct network access, or broad media/storage permission. Instagram, your browser, and your chosen file providers work independently of ReelVault.
+## Build it
 
-## Build and test
+On GitHub: **Actions → Android checks → Run workflow**. If it passes, download **ReelVault-debug**. A debug APK does not replace a release APK signed with a different key.
 
-Prerequisites: JDK 17, Android SDK Platform 36, Build Tools 35.0.0. The Bash scripts below work in a Unix shell with JDK tools, curl, and unzip. You can also open this project in a current Android Studio and use an installed Gradle 8.11.1 distribution. The ZIP does not contain a Gradle wrapper JAR.
+Locally: use JDK 17, Android SDK 36, build tools 35.0.0, and Gradle 8.11.1. Run `gradle :app:assembleDebug :app:lintDebug`.
 
-```sh
-bash tests/run-core-tests.sh
-bash scripts/with-gradle.sh :app:assembleDebug :app:lintDebug
-```
+After committing this source, let **Android checks** pass on `main` before tagging the same commit `v1.1.1`. The tag triggers the signed release build. Keep the same signing key for app updates. Use the four Actions secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`; never commit or upload the keystore as an artifact. If an older workflow exported your key, verify who could access it before shipping.
 
-The debug APK goes to `app/build/outputs/apk/debug/app-debug.apk`. On GitHub, the **Android checks** workflow builds and lints without release credentials. After pushing the project files, go to **Actions → Android checks → Run workflow** and download the **ReelVault-debug** artifact on success. It uses a debug key and normally cannot install over the signed public release. Public release APKs use a separate tag workflow.
+If copying files over the old project, remove the obsolete `scripts/with-gradle.sh` and `docs/verification.md` plus the now-unused `tests/` folder. Neither workflow uses them.
 
-## Before publishing
+Update the version in both policy pages and increment `Acceptance.REVISION` in `Legal.kt` when the policies materially change.
 
-- Review the real support contact and the two HTML policy pages in `docs/legal/` for your distribution and jurisdiction; the app shows the same bundled documents. Provide a monitored private contact route for privacy requests. If distributing on Google Play, host the privacy page at a public HTTPS URL, add it in Play Console, and complete the Data safety and audience declarations using actual behavior. An in-app agreement and self-declared age do not certify compliance.
-- For updates, use the **same signing key and application ID** as the installed version and confirm the new `versionCode` is higher than that release. A fresh key should only be generated locally for an app that has never shipped with a signing key. Use an encrypted offline backup. For GitHub signing, store the existing key as `KEYSTORE_BASE64` and its credentials as `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` in Actions secrets. Restrict who can push release tags and change workflows. Pushing a tag such as `v1.1.0` runs the release workflow; it uses the release workflow run number as the version code.
-- **Delete the old `.github/workflows/generate-keystore.yml` from your repository if you upload these files over the existing project.** A ZIP overlay does not delete it. If you previously ran “Generate Keystore (one-time),” check GitHub Actions for the old signing-secret artifact. This update does not delete past artifacts or revoke exposed keys. Remove any copy still stored on GitHub or shared elsewhere, check access history, and assume exposure if access cannot be established. If a release key may have been compromised, follow your distribution channel’s key recovery or rotation process before releasing; generating a random new key does not update an already-installed sideloaded app.
-- Increment `Acceptance.REVISION` in `Legal.kt` for material changes to either policy. Change the version and date on both policy pages when doing so.
-
-See [verification notes](docs/verification.md) for the changes and the Android smoke test. Code is MIT licensed.
+MIT licensed.

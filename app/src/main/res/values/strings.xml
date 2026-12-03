@@ -5,14 +5,13 @@
     <string name="paste_heading">Instagram link</string>
     <string name="url_hint">https://www.instagram.com/reel/…</string>
     <string name="paste">Paste</string>
-    <string name="fetch">Fetch link</string>
-    <string name="open_instagram">Open on Instagram</string>
+    <string name="fetch">Open in Instagram</string>
     <string name="status_idle">Paste or share an Instagram reel or post link.</string>
-    <string name="status_ready">Link checked. Open it on Instagram. For eligible reels, tap Share → Download in Instagram. A missing Download option cannot be overridden here.</string>
+    <string name="status_ready">For eligible reels, use Share → Download in Instagram.</string>
     <string name="status_empty">Paste an Instagram reel or post link first.</string>
     <string name="status_invalid">That is not a supported Instagram reel, post, or share link.</string>
     <string name="clipboard_no_link">No supported Instagram link was found on the clipboard.</string>
-    <string name="shared_ready">Link received. Tap Fetch link to check it.</string>
+    <string name="shared_ready">Link received. Tap Open in Instagram.</string>
     <string name="no_link_handler">No app or browser can open this Instagram link.</string>
     <string name="import_heading">Save a video you already have</string>
     <string name="import_hint">Choose an MP4 you own or have permission to store. ReelVault makes a separate copy.</string>

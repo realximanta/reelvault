@@ -11,8 +11,8 @@ android {
         applicationId = "com.ximanta.reelvault"
         minSdk = 24
         targetSdk = 36
-        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 2
-        versionName = (project.findProperty("versionName") as String?) ?: "1.1.0"
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 3
+        versionName = (project.findProperty("versionName") as String?) ?: "1.1.1"
     }
 
     val keyPath = providers.environmentVariable("REELVAULT_KEYSTORE_FILE").orNull

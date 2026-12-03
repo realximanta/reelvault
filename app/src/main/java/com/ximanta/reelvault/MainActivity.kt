@@ -32,7 +32,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var acceptance: Acceptance
     private var home: ActivityMainBinding? = null
     private var incomingLink: String? = null
-    private var readyLink: String? = null
     private var sourceForDestination: Uri? = null
     private var busy = false
 
@@ -128,17 +127,13 @@ class MainActivity : AppCompatActivity() {
     private fun showHome() {
         val binding = ActivityMainBinding.inflate(layoutInflater)
         home = binding
-        readyLink = null
         setContentView(binding.root)
         respectInsets(binding.root)
         binding.urlInput.doAfterTextChanged {
-            readyLink = null
-            binding.openInstagram.isEnabled = false
             binding.linkStatus.setText(R.string.status_idle)
         }
         binding.pasteButton.setOnClickListener { paste() }
-        binding.fetchButton.setOnClickListener { fetch() }
-        binding.openInstagram.setOnClickListener { openOnInstagram() }
+        binding.fetchButton.setOnClickListener { openOnInstagram() }
         binding.importVideo.setOnClickListener { importVideo() }
         binding.privacy.setOnClickListener { showPolicy(false) }
         binding.terms.setOnClickListener { showPolicy(true) }
@@ -150,7 +145,6 @@ class MainActivity : AppCompatActivity() {
                 .setPositiveButton(R.string.reset_confirm) { _, _ ->
                     acceptance.reset()
                     incomingLink = null
-                    readyLink = null
                     sourceForDestination = null
                     showGate()
                 }.show()
@@ -179,34 +173,25 @@ class MainActivity : AppCompatActivity() {
             ReelLink.canonicalize(text.toString())
         } else null
         if (link == null) {
-            readyLink = null
-            binding.openInstagram.isEnabled = false
             binding.linkStatus.setText(R.string.clipboard_no_link)
             return
         }
         binding.urlInput.setText(link)
     }
 
-    private fun fetch() {
+    private fun openOnInstagram() {
         if (!acceptance.current() || busy) return
         val binding = home ?: return
         val text = binding.urlInput.text?.toString().orEmpty()
         val link = ReelLink.canonicalize(text)
-        if (link != null) binding.urlInput.setText(link)
-        readyLink = link
-        binding.openInstagram.isEnabled = link != null
-        binding.linkStatus.setText(when {
-            link != null -> R.string.status_ready
-            text.isBlank() -> R.string.status_empty
-            else -> R.string.status_invalid
-        })
-    }
-
-    private fun openOnInstagram() {
-        if (!acceptance.current() || busy) return
-        val link = readyLink ?: return
+        if (link == null) {
+            binding.linkStatus.setText(if (text.isBlank()) R.string.status_empty else R.string.status_invalid)
+            return
+        }
+        binding.urlInput.setText(link)
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE))
+            binding.linkStatus.setText(R.string.status_ready)
         } catch (_: ActivityNotFoundException) {
             home?.linkStatus?.setText(R.string.no_link_handler)
         }
@@ -272,7 +257,6 @@ class MainActivity : AppCompatActivity() {
         binding.urlInput.isEnabled = !value
         binding.pasteButton.isEnabled = !value
         binding.fetchButton.isEnabled = !value
-        binding.openInstagram.isEnabled = !value && readyLink != null
         binding.importVideo.isEnabled = !value
         binding.resetAgreement.isEnabled = !value
     }
