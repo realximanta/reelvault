@@ -27,7 +27,20 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: bash tests/run-core-tests.sh
-      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Check Android SDK components
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:?Android SDK not found on the runner}"
+          if [[ ! -f "$sdk/platforms/android-36/android.jar" ||
+                ! -x "$sdk/build-tools/35.0.0/apksigner" ]]; then
+            shopt -s nullglob
+            managers=("$sdk"/cmdline-tools/*/bin/sdkmanager)
+            if (( ${#managers[@]} == 0 )); then
+              echo "Android SDK components are missing and sdkmanager is unavailable."
+              exit 1
+            fi
+            "${managers[0]}" --sdk_root="$sdk" 'platforms;android-36' 'build-tools;35.0.0'
+          fi
       - name: Build and verify signed APK
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
