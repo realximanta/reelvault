@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ReelVault</string>
+    <string name="tagline">save any reel, keep it yours</string>
+
+    <string name="paste_heading">Paste a reel link</string>
+    <string name="url_hint">https://www.instagram.com/reel/…</string>
+    <string name="paste">Paste</string>
+    <string name="fetch">Fetch</string>
+
+    <string name="preview_heading">Preview</string>
+    <string name="status_idle">nothing loaded yet</string>
+    <string name="download">Download to phone</string>
+</resources>
