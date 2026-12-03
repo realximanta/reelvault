@@ -1,14 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ReelVault</string>
-    <string name="tagline">save any reel, keep it yours</string>
-
-    <string name="paste_heading">Paste a reel link</string>
+    <string name="tagline">Open reel links. Keep videos you can save.</string>
+    <string name="paste_heading">Instagram link</string>
     <string name="url_hint">https://www.instagram.com/reel/…</string>
     <string name="paste">Paste</string>
-    <string name="fetch">Fetch</string>
-
-    <string name="preview_heading">Preview</string>
-    <string name="status_idle">nothing loaded yet</string>
-    <string name="download">Download to phone</string>
+    <string name="fetch">Fetch link</string>
+    <string name="open_instagram">Open on Instagram</string>
+    <string name="status_idle">Paste or share an Instagram reel or post link.</string>
+    <string name="status_ready">Link checked. Open it on Instagram. For eligible reels, tap Share → Download in Instagram. A missing Download option cannot be overridden here.</string>
+    <string name="status_empty">Paste an Instagram reel or post link first.</string>
+    <string name="status_invalid">That is not a supported Instagram reel, post, or share link.</string>
+    <string name="clipboard_no_link">No supported Instagram link was found on the clipboard.</string>
+    <string name="shared_ready">Link received. Tap Fetch link to check it.</string>
+    <string name="no_link_handler">No app or browser can open this Instagram link.</string>
+    <string name="import_heading">Save a video you already have</string>
+    <string name="import_hint">Choose an MP4 you own or have permission to store. ReelVault makes a separate copy.</string>
+    <string name="import_video">Choose MP4</string>
+    <string name="no_file_picker">No system file picker is available.</string>
+    <string name="saving">Saving a copy…</string>
+    <string name="saved_gallery">Saved to Movies/ReelVault. Your original was not changed.</string>
+    <string name="saved_document">Saved to the location you chose. Your original was not changed.</string>
+    <string name="invalid_file">The selected file does not look like a supported MP4. Choose another file.</string>
+    <string name="file_too_large">This video exceeds the 512 MiB copy limit.</string>
+    <string name="file_access_denied">Could not access that file or destination. Choose it again.</string>
+    <string name="save_failed">Could not finish saving. Check free space, try again, and remove any incomplete copy the file provider left behind.</string>
+    <string name="gate_title">Before you use ReelVault</string>
+    <string name="gate_description">ReelVault is for people aged 18 and over. Read the Terms and Privacy Policy before continuing. We do not ask for your date of birth or identity documents.</string>
+    <string name="confirm_age">I am 18 or older.</string>
+    <string name="confirm_terms">I agree to the Terms &amp; Conditions and acknowledge the Privacy Policy.</string>
+    <string name="agree_continue">Agree and continue</string>
+    <string name="decline_exit">Decline and exit</string>
+    <string name="privacy">Privacy Policy</string>
+    <string name="terms">Terms &amp; Conditions</string>
+    <string name="back">Back</string>
+    <string name="reset_agreement">Reset agreement</string>
+    <string name="reset_message">Clear your agreement from this device and return to the welcome screen? Saved videos will stay where you put them.</string>
+    <string name="reset_confirm">Reset</string>
 </resources>
