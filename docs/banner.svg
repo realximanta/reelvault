@@ -29,7 +29,7 @@
 
   <text x="272" y="150" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="76" font-weight="800" fill="#EDF1F7" letter-spacing="-1">ReelVault</text>
 
-  <text x="276" y="200" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="24" font-weight="500" fill="#7C8698" letter-spacing="0.5">save any reel. keep it yours.</text>
+  <text x="276" y="200" font-family="Inter, -apple-system, Segoe UI, sans-serif" font-size="24" font-weight="500" fill="#7C8698" letter-spacing="0.5">open reel links. keep allowed videos.</text>
 
   <g transform="translate(276 236)">
     <rect width="180" height="40" rx="20" fill="#141821" stroke="#1F2633" stroke-width="1.5"/>
