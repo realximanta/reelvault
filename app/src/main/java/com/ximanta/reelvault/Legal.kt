@@ -20,7 +20,7 @@ internal class Acceptance(context: Context) {
 
     companion object {
         // Increment whenever the packaged Terms or Privacy Policy materially change.
-        private const val REVISION = 1
+        private const val REVISION = 2
     }
 }
 
