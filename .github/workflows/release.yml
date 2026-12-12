@@ -2,8 +2,7 @@ name: Release Build
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [release/reelvault-1.2.0]
 
 permissions:
   contents: read
@@ -13,14 +12,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Validate release tag
-        run: |
-          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Expected a tag like v1.1.0."
-            exit 1
-          fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          ref: 01d43d502a5c4467e18280020a5cd6daf02d5ccc
           persist-credentials: false
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
@@ -60,11 +54,11 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$REELVAULT_KEYSTORE_FILE"
           unset KEYSTORE_BASE64
           bash scripts/with-gradle.sh :app:assembleRelease \
-            "-PversionName=${GITHUB_REF_NAME#v}" "-PversionCode=$GITHUB_RUN_NUMBER"
+            "-PversionName=1.2.0" "-PversionCode=$GITHUB_RUN_NUMBER"
           apk="app/build/outputs/apk/release/app-release.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
           mkdir -p out
-          cp "$apk" "out/ReelVault-$GITHUB_REF_NAME.apk"
+          cp "$apk" "out/ReelVault-v1.2.0.apk"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: signed-reelvault
@@ -75,9 +69,10 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 20
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -88,11 +83,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="$GITHUB_REF_NAME"
-          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then exit 1; fi
-          apk="out/ReelVault-$tag.apk"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$tag" "$apk" --repo "$GITHUB_REPOSITORY"
-          else
-            gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
-          fi
+          target=01d43d502a5c4467e18280020a5cd6daf02d5ccc
+          run=48938953110
+          for attempt in {1..100}; do
+            info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run")
+            [[ $(jq -r .head_sha <<< "$info") == "$target" ]] || exit 1
+            if [[ $(jq -r .status <<< "$info") == completed ]]; then
+              [[ $(jq -r .conclusion <<< "$info") == success ]] || exit 1
+              break
+            fi
+            sleep 10
+          done
+          [[ $(jq -r .conclusion <<< "$info") == success ]] || exit 1
+          gh release create v1.2.0 out/ReelVault-v1.2.0.apk --repo "$GITHUB_REPOSITORY" \
+            --target "$target" --title "ReelVault v1.2.0" \
+            --notes "Fetch supported public single-video Instagram embeds, preview a decoded frame and save or share the MP4. Fetch uses temporary storage up to 512 MiB. Restricted content, carousels and unavailable metadata are unsupported. Requires renewed acceptance for network access. Android build and automated checks are required before publishing. Physical-device testing is pending."
+          gh release view v1.2.0 --repo "$GITHUB_REPOSITORY" --json url,assets --jq '.url, .assets[].browserDownloadUrl'
