@@ -209,6 +209,12 @@
                     android:text="@string/save_video"
                     android:textColor="@color/on_accent"
                     app:cornerRadius="12dp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/shareButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    android:text="@string/share_video" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

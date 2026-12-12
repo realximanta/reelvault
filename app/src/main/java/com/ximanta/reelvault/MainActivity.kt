@@ -52,6 +52,12 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         acceptance = Acceptance(this)
+        lifecycleScope.launch(Dispatchers.IO) {
+            val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+            cacheDir.listFiles()?.filter {
+                it.name.startsWith("reel-") && it.extension == "mp4" && it.lastModified() < cutoff
+            }?.forEach { it.delete() }
+        }
         if (savedInstanceState == null) acceptSharedText(intent)
         render()
     }
@@ -116,8 +122,10 @@ class MainActivity : AppCompatActivity() {
         respectInsets(binding.root)
         binding.urlInput.doAfterTextChanged {
             clearPreview()
+            binding.openButton.isVisible = ReelLink.canonicalize(it?.toString()) != null
             binding.linkStatus.setText(R.string.status_idle)
         }
+        binding.openButton.isVisible = false
         binding.pasteButton.setOnClickListener { paste() }
         binding.fetchButton.setOnClickListener { fetchReel() }
         binding.openButton.setOnClickListener { openOnInstagram() }
@@ -179,7 +187,6 @@ class MainActivity : AppCompatActivity() {
             binding.linkStatus.setText(if (text.isBlank()) R.string.status_empty else R.string.status_invalid)
             return
         }
-        binding.urlInput.setText(link)
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE))
             binding.linkStatus.setText(R.string.status_ready)
@@ -198,6 +205,7 @@ class MainActivity : AppCompatActivity() {
         home?.apply {
             thumbnail.setImageDrawable(null)
             thumbnail.isVisible = false
+            shareButton.isVisible = false
             saveButton.isEnabled = false
             fileStatus.setText(R.string.preview_hint)
         }
@@ -297,8 +305,9 @@ class MainActivity : AppCompatActivity() {
         setBusy(binding, true)
         binding.fileStatus.setText(R.string.saving)
         work = lifecycleScope.launch {
+            var saved: Uri? = null
             val status = try {
-                withContext(Dispatchers.IO) { copyVideo(source, document) }
+                saved = withContext(Dispatchers.IO) { copyVideo(source, document) }
                 if (document == null) R.string.saved_gallery else R.string.saved_document
             } catch (cancelled: CancellationException) {
                 R.string.cancelled
@@ -317,6 +326,21 @@ class MainActivity : AppCompatActivity() {
             }
             if (home === binding) binding.fileStatus.setText(status)
             setBusy(binding, false)
+            saved?.let { uri ->
+                binding.shareButton.isVisible = true
+                binding.shareButton.setOnClickListener {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "video/mp4"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    try {
+                        startActivity(Intent.createChooser(send, null))
+                    } catch (_: ActivityNotFoundException) {
+                        binding.fileStatus.setText(R.string.no_share)
+                    }
+                }
+            }
             prefillSharedText()
         }
     }
@@ -328,13 +352,14 @@ class MainActivity : AppCompatActivity() {
         binding.pasteButton.isEnabled = !value
         binding.fetchButton.isEnabled = !value
         binding.openButton.isEnabled = !value
+        binding.shareButton.isVisible = false
         binding.saveButton.isEnabled = !value && preview != null
         binding.cancelButton.isVisible = value
         binding.progressBar.isIndeterminate = true
         binding.resetAgreement.isEnabled = !value
     }
 
-    private suspend fun copyVideo(source: File, document: Uri?) {
+    private suspend fun copyVideo(source: File, document: Uri?): Uri {
         val worker = coroutineContext
         val resolver = applicationContext.contentResolver
         var target = document
@@ -356,6 +381,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             completed = true
+            return checkNotNull(target)
         } finally {
             if (!completed) target?.let { removeUnfinished(it, document == null) }
         }

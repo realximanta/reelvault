@@ -11,6 +11,11 @@ final class ReelSource {
         .followRedirects(false).followSslRedirects(false)
         .connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
         .callTimeout(10, TimeUnit.MINUTES).build();
+    private final OkHttpClient client;
+
+    ReelSource() { this(HTTP); }
+    ReelSource(OkHttpClient client) { this.client = client; }
+
     private volatile Call current;
     private volatile boolean cancelled;
 
@@ -37,10 +42,14 @@ final class ReelSource {
         return ReelLink.canonicalize(text);
     }
 
-    private Response get(HttpUrl url) throws IOException {
-        current = HTTP.newCall(new Request.Builder().url(url).build());
+    private Response execute(HttpUrl url) throws IOException {
+        current = client.newCall(new Request.Builder().url(url).build());
         if (cancelled) throw new InterruptedIOException();
-        Response r = current.execute();
+        return current.execute();
+    }
+
+    private Response get(HttpUrl url) throws IOException {
+        Response r = execute(url);
         if (r.code() == 200) return r;
         int code = r.code();
         r.close();
@@ -67,7 +76,8 @@ final class ReelSource {
                 throw new Failure("Only single public videos with a media URL are supported.");
             HttpUrl url = HttpUrl.parse(media.get("video_url").getAsString());
             if (cdn(url)) return url;
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | IOException ignored) {
+            if (ignored instanceof Failure) throw (Failure) ignored;
             // A changed or incomplete embed must never turn into an arbitrary request.
         }
         throw new Failure("Unsupported video metadata. Try Open in Instagram.");
@@ -75,10 +85,10 @@ final class ReelSource {
 
     private HttpUrl resolve(String link) throws IOException {
         HttpUrl page = HttpUrl.get(link);
-        if (cdn(page)) return page;
+        if (cdn(page) && page.encodedPath().endsWith(".mp4")) return page;
         if (!link.equals(ReelLink.canonicalize(link))) throw new Failure("Invalid link.");
         if (page.encodedPath().startsWith("/share/")) {
-            try (Response r = HTTP.newCall(new Request.Builder().url(page).build()).execute()) {
+            try (Response r = execute(page)) {
                 HttpUrl target = r.header("Location") == null ? null : page.resolve(r.header("Location"));
                 String canonical = target == null ? null : ReelLink.canonicalize(target.toString());
                 if (!r.isRedirect() || canonical == null || canonical.contains("/share/"))

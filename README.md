@@ -3,7 +3,7 @@
 
 # ReelVault
 
-Check Instagram links and keep local copies of videos you’re allowed to save.
+Preview public Instagram videos and keep local copies of videos you’re allowed to save.
 
 [Android 7.0+](https://developer.android.com/about/versions/nougat) · [Releases](https://github.com/realximanta/reelvault/releases) · [Privacy Policy](docs/legal/privacy.html) · [Terms &amp; Conditions](docs/legal/terms.html)
 </div>
@@ -11,10 +11,11 @@ Check Instagram links and keep local copies of videos you’re allowed to save.
 ## Use the app
 
 1. Read the policies and confirm that you’re at least 18. You can revisit both documents or reset the agreement from the main screen.
-2. Paste an Instagram reel or post link, or share it to ReelVault using Android’s share sheet. Tap **Fetch link**, then **Open on Instagram**. ReelVault checks the link format; it does not check whether the post exists.
-3. Where Instagram offers it, use **Share → Download** in Instagram. ReelVault cannot enable a missing Download option. To make a separate local copy of an MP4 you already have permission to save, tap **Choose MP4**. The limit is 512 MiB. Android 10 or later saves to `Movies/ReelVault`; Android 7–9 asks for a destination.
+2. Paste or share a public Instagram reel or video post and tap **Fetch**. A direct HTTPS MP4 link on an Instagram or Facebook media CDN also works. Sharing alone never starts a transfer.
+3. Fetch stages the full video (up to 512 MiB) in private cache. Check the decoded frame, duration and size. Tap **Save video** to copy it to Movies/ReelVault on Android 10+ or choose a destination on Android 7–9. Allow room for both copies. Use **Share saved video** to send the result.
+4. Cancel an active operation or tap Fetch to retry. Rotation or activity destruction can interrupt work and discard the preview.
 
-The former app downloaded by scraping Instagram HTML. Login walls, rate limits, and page changes could all return no usable MP4. This version removes scraping, page impersonation, and remote thumbnails. It needs no Instagram sign-in, backend, direct network access, or broad media/storage permission. Instagram, your browser, and your chosen file providers work independently of ReelVault.
+The resolver depends on public Instagram embed metadata. It requires a matching single video with an explicit unrestricted flag and a supported HTTPS CDN URL. Private, blocked, login-only, carousel and expired links may fail. Instagram can change this format. **Open in Instagram** remains a separate fallback. No account, proxy service or broad storage access is required.
 
 ## Build and test
 
@@ -22,7 +23,7 @@ Prerequisites: JDK 17, Android SDK Platform 36, Build Tools 35.0.0. The Bash scr
 
 ```sh
 bash tests/run-core-tests.sh
-bash scripts/with-gradle.sh :app:assembleDebug :app:lintDebug
+bash scripts/with-gradle.sh :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
 The debug APK goes to `app/build/outputs/apk/debug/app-debug.apk`. On GitHub, the **Android checks** workflow builds and lints without release credentials. After pushing the project files, go to **Actions → Android checks → Run workflow** and download the **ReelVault-debug** artifact on success. It uses a debug key and normally cannot install over the signed public release. Public release APKs use a separate tag workflow.

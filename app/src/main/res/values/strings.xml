@@ -27,8 +27,8 @@
     <string name="network_error">Fetch failed. Check your connection and free storage, then tap Fetch again.</string>
     <string name="no_file_picker">No system file picker is available.</string>
     <string name="saving">Saving a copy…</string>
-    <string name="saved_gallery">Saved to Movies/ReelVault. Your original was not changed.</string>
-    <string name="saved_document">Saved to the location you chose. Your original was not changed.</string>
+    <string name="saved_gallery">Saved to Movies/ReelVault.</string>
+    <string name="saved_document">Saved to the location you chose.</string>
     <string name="invalid_file">No playable MP4 found. Try another video.</string>
     <string name="file_too_large">This video exceeds the 512 MiB copy limit.</string>
     <string name="file_access_denied">Could not access that file or destination. Choose it again.</string>
@@ -45,4 +45,6 @@
     <string name="reset_agreement">Reset agreement</string>
     <string name="reset_message">Clear your agreement from this device and return to the welcome screen? Saved videos will stay where you put them.</string>
     <string name="reset_confirm">Reset</string>
+    <string name="share_video">Share saved video</string>
+    <string name="no_share">No sharing app available.</string>
 </resources>
