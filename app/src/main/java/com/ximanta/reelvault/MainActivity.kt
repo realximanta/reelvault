@@ -26,49 +26,40 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.UUID
+import android.media.MediaMetadataRetriever
+import androidx.core.view.isVisible
+import kotlinx.coroutines.Job
+import java.io.File
+import java.net.SocketTimeoutException
 import kotlin.coroutines.coroutineContext
 
 class MainActivity : AppCompatActivity() {
     private lateinit var acceptance: Acceptance
     private var home: ActivityMainBinding? = null
     private var incomingLink: String? = null
-    private var sourceForDestination: Uri? = null
     private var busy = false
-
-    private val sourcePicker = registerForActivityResult(
-        ActivityResultContracts.OpenDocument(), ::onSourcePicked
-    )
 
     private val destinationPicker = registerForActivityResult(
         ActivityResultContracts.CreateDocument("video/mp4")
     ) { destination ->
-        val source = sourceForDestination
-        sourceForDestination = null
-        if (destination != null && destination.scheme == ContentResolver.SCHEME_CONTENT) {
-            if (source != null && source != destination && acceptance.current()) {
-                saveVideo(source, destination)
-            } else if (source != destination) {
-                lifecycleScope.launch(Dispatchers.IO) { removeUnfinished(destination, false) }
-            }
+        if (destination?.scheme == ContentResolver.SCHEME_CONTENT && destination != null) {
+            val source = preview
+            if (source != null && acceptance.current() && !busy) saveVideo(source, destination)
+            else lifecycleScope.launch(Dispatchers.IO) { removeUnfinished(destination, false) }
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         acceptance = Acceptance(this)
-        savedInstanceState?.getString(SOURCE_FOR_DESTINATION)?.let { value ->
-            sourceForDestination = Uri.parse(value).takeIf {
-                acceptance.current() && it.scheme == ContentResolver.SCHEME_CONTENT
-            }
+        lifecycleScope.launch(Dispatchers.IO) {
+            val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+            cacheDir.listFiles()?.filter {
+                it.name.startsWith("reel-") && it.extension == "mp4" && it.lastModified() < cutoff
+            }?.forEach { it.delete() }
         }
         if (savedInstanceState == null) acceptSharedText(intent)
         render()
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        // Only retain an in-progress system file-picker handoff, never the Instagram input.
-        sourceForDestination?.let { outState.putString(SOURCE_FOR_DESTINATION, it.toString()) }
     }
 
     override fun onResume() {
@@ -90,7 +81,7 @@ class MainActivity : AppCompatActivity() {
             null
         }
         incomingLink = if (text != null && text.length <= ReelLink.MAX_INPUT) {
-            ReelLink.canonicalize(text.toString())
+            ReelSource.input(text.toString())
         } else null
         setIntent(Intent(this, MainActivity::class.java))
     }
@@ -130,11 +121,19 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         respectInsets(binding.root)
         binding.urlInput.doAfterTextChanged {
+            clearPreview()
+            binding.openButton.isVisible = ReelLink.canonicalize(it?.toString()) != null
             binding.linkStatus.setText(R.string.status_idle)
         }
+        binding.openButton.isVisible = false
         binding.pasteButton.setOnClickListener { paste() }
-        binding.fetchButton.setOnClickListener { openOnInstagram() }
-        binding.importVideo.setOnClickListener { importVideo() }
+        binding.fetchButton.setOnClickListener { fetchReel() }
+        binding.openButton.setOnClickListener { openOnInstagram() }
+        binding.cancelButton.setOnClickListener {
+            work?.cancel()
+            request?.cancel()
+        }
+        binding.saveButton.setOnClickListener { savePreview() }
         binding.privacy.setOnClickListener { showPolicy(false) }
         binding.terms.setOnClickListener { showPolicy(true) }
         binding.resetAgreement.setOnClickListener {
@@ -145,7 +144,7 @@ class MainActivity : AppCompatActivity() {
                 .setPositiveButton(R.string.reset_confirm) { _, _ ->
                     acceptance.reset()
                     incomingLink = null
-                    sourceForDestination = null
+                    clearPreview()
                     showGate()
                 }.show()
         }
@@ -170,7 +169,7 @@ class MainActivity : AppCompatActivity() {
         val clip = clipboard.primaryClip
         val text = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).text else null
         val link = if (text != null && text.length <= ReelLink.MAX_INPUT) {
-            ReelLink.canonicalize(text.toString())
+            ReelSource.input(text.toString())
         } else null
         if (link == null) {
             binding.linkStatus.setText(R.string.clipboard_no_link)
@@ -188,7 +187,6 @@ class MainActivity : AppCompatActivity() {
             binding.linkStatus.setText(if (text.isBlank()) R.string.status_empty else R.string.status_invalid)
             return
         }
-        binding.urlInput.setText(link)
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE))
             binding.linkStatus.setText(R.string.status_ready)
@@ -197,41 +195,122 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun importVideo() {
-        if (!acceptance.current() || busy) return
-        try {
-            sourcePicker.launch(arrayOf("video/mp4"))
-        } catch (_: ActivityNotFoundException) {
-            home?.fileStatus?.setText(R.string.no_file_picker)
+    private var request: ReelSource? = null
+    private var preview: File? = null
+    private var work: Job? = null
+
+    private fun clearPreview() {
+        preview?.delete()
+        preview = null
+        home?.apply {
+            thumbnail.setImageDrawable(null)
+            thumbnail.isVisible = false
+            shareButton.isVisible = false
+            saveButton.isEnabled = false
+            fileStatus.setText(R.string.preview_hint)
         }
     }
 
-    private fun onSourcePicked(uri: Uri?) {
-        if (uri == null || uri.scheme != ContentResolver.SCHEME_CONTENT || !acceptance.current() || busy) return
+    override fun onDestroy() {
+        request?.cancel()
+        clearPreview()
+        super.onDestroy()
+    }
+
+    private fun fetchReel() {
+        val binding = home ?: return
+        if (busy || !acceptance.current()) return
+        val text = binding.urlInput.text.toString()
+        val link = ReelSource.input(text)
+        if (link == null) {
+            binding.linkStatus.setText(if (text.isBlank()) R.string.status_empty else R.string.status_invalid)
+            return
+        }
+        binding.urlInput.setText(link)
+        val source = ReelSource()
+        request = source
+        setBusy(binding, true)
+        binding.linkStatus.setText(R.string.fetching)
+        work = lifecycleScope.launch {
+            var temp: File? = null
+            try {
+                val (file, frame, duration) = withContext(Dispatchers.IO) {
+                    val video = File.createTempFile("reel-", ".mp4", cacheDir)
+                    temp = video
+                    source.fetch(link, video) { bytes, total ->
+                        binding.root.post {
+                            if (request === source) {
+                                binding.progressBar.isIndeterminate = total <= 0
+                                if (total > 0) binding.progressBar.progress = (100 * bytes / total).toInt()
+                                binding.linkStatus.text = getString(R.string.received, bytes / 1024)
+                            }
+                        }
+                    }
+                    ensureActive()
+                    val retriever = MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(video.absolutePath)
+                        val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                            ?.toLongOrNull() ?: throw Mp4Copy.UnsupportedFile()
+                        if (ms <= 0) throw Mp4Copy.UnsupportedFile()
+                        val image = if (Build.VERSION.SDK_INT >= 27) {
+                            retriever.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 640, 640)
+                        } else retriever.getFrameAtTime(0)
+                        Triple(video, image ?: throw Mp4Copy.UnsupportedFile(), ms)
+                    } finally {
+                        retriever.release()
+                    }
+                }
+                preview = file
+                temp = null
+                binding.thumbnail.setImageBitmap(frame)
+                binding.thumbnail.isVisible = true
+                binding.fileStatus.text = getString(R.string.details, duration / 1000.0, file.length() / 1048576.0)
+                binding.linkStatus.setText(R.string.ready)
+            } catch (e: Exception) {
+                binding.linkStatus.text = when {
+                    !isActive -> getString(R.string.cancelled)
+                    e is ReelSource.Failure -> e.message
+                    e is Mp4Copy.TooLarge -> getString(R.string.file_too_large)
+                    e is SocketTimeoutException -> getString(R.string.timeout)
+                    e is Mp4Copy.UnsupportedFile || e is RuntimeException -> getString(R.string.invalid_file)
+                    else -> getString(R.string.network_error)
+                }
+            } finally {
+                temp?.delete()
+                request = null
+                setBusy(binding, false)
+                prefillSharedText()
+            }
+        }
+    }
+
+    private fun savePreview() {
+        if (busy || !acceptance.current()) return
+        val source = preview ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            saveVideo(uri)
+            saveVideo(source)
         } else {
-            sourceForDestination = uri
             try {
                 destinationPicker.launch(newFilename())
             } catch (_: ActivityNotFoundException) {
-                sourceForDestination = null
                 home?.fileStatus?.setText(R.string.no_file_picker)
             }
         }
     }
 
-    private fun saveVideo(source: Uri, document: Uri? = null) {
+    private fun saveVideo(source: File, document: Uri? = null) {
         if (!acceptance.current() || busy) return
         val binding = home ?: return
         setBusy(binding, true)
         binding.fileStatus.setText(R.string.saving)
-        lifecycleScope.launch {
+        work = lifecycleScope.launch {
+            var saved: Uri? = null
             val status = try {
-                withContext(Dispatchers.IO) { copyVideo(source, document) }
+                saved = withContext(Dispatchers.IO) { copyVideo(source, document) }
                 if (document == null) R.string.saved_gallery else R.string.saved_document
             } catch (cancelled: CancellationException) {
-                throw cancelled
+                R.string.cancelled
             } catch (_: Mp4Copy.UnsupportedFile) {
                 R.string.invalid_file
             } catch (_: Mp4Copy.TooLarge) {
@@ -247,6 +326,21 @@ class MainActivity : AppCompatActivity() {
             }
             if (home === binding) binding.fileStatus.setText(status)
             setBusy(binding, false)
+            saved?.let { uri ->
+                binding.shareButton.isVisible = true
+                binding.shareButton.setOnClickListener {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "video/mp4"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    try {
+                        startActivity(Intent.createChooser(send, null))
+                    } catch (_: ActivityNotFoundException) {
+                        binding.fileStatus.setText(R.string.no_share)
+                    }
+                }
+            }
             prefillSharedText()
         }
     }
@@ -257,18 +351,22 @@ class MainActivity : AppCompatActivity() {
         binding.urlInput.isEnabled = !value
         binding.pasteButton.isEnabled = !value
         binding.fetchButton.isEnabled = !value
-        binding.importVideo.isEnabled = !value
+        binding.openButton.isEnabled = !value
+        binding.shareButton.isVisible = false
+        binding.saveButton.isEnabled = !value && preview != null
+        binding.cancelButton.isVisible = value
+        binding.progressBar.isIndeterminate = true
         binding.resetAgreement.isEnabled = !value
     }
 
-    private suspend fun copyVideo(source: Uri, document: Uri?) {
+    private suspend fun copyVideo(source: File, document: Uri?): Uri {
         val worker = coroutineContext
         val resolver = applicationContext.contentResolver
         var target = document
         var completed = false
         try {
             worker.ensureActive()
-            val stream = resolver.openInputStream(source) ?: throw IOException("No input stream")
+            val stream = source.inputStream()
             stream.use { input ->
                 val header = Mp4Copy.readHeader(input) { worker.isActive }
                 val output = target ?: createGalleryEntry().also { target = it }
@@ -283,6 +381,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             completed = true
+            return checkNotNull(target)
         } finally {
             if (!completed) target?.let { removeUnfinished(it, document == null) }
         }
@@ -311,7 +410,4 @@ class MainActivity : AppCompatActivity() {
 
     private fun newFilename() = "ReelVault_${UUID.randomUUID().toString().take(12)}.mp4"
 
-    companion object {
-        private const val SOURCE_FOR_DESTINATION = "source_for_destination"
-    }
 }
